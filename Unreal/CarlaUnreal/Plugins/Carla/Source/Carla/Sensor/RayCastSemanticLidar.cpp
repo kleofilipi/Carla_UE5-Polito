@@ -131,11 +131,10 @@ void ARayCastSemanticLidar::SimulateLidar(const float DeltaTime)
   ResetRecordedHits(ChannelCount, PointsToScanWithOneLaser);
   PreprocessRays(ChannelCount, PointsToScanWithOneLaser);
 
-  auto LockedPhysObject = FPhysicsObjectExternalInterface::LockRead(GetWorld()->GetPhysicsScene());
   {
-    TRACE_CPUPROFILER_EVENT_SCOPE(ParallelFor);
-    ParallelFor(ChannelCount, [&](int32 idxChannel) {
-      TRACE_CPUPROFILER_EVENT_SCOPE(ParallelForTask);
+    TRACE_CPUPROFILER_EVENT_SCOPE(LidarTraceLoop);
+    for (uint32 idxChannel = 0u; idxChannel < ChannelCount; ++idxChannel) {
+      TRACE_CPUPROFILER_EVENT_SCOPE(LidarTraceTask);
 
       FCollisionQueryParams TraceParams = FCollisionQueryParams(FName(TEXT("Laser_Trace")), true, this);
       TraceParams.bTraceComplex = true;
@@ -152,9 +151,8 @@ void ARayCastSemanticLidar::SimulateLidar(const float DeltaTime)
           WritePointAsync(idxChannel, HitResult);
         }
       };
-    });
+    }
   }
-  LockedPhysObject.Release();
 
   FTransform ActorTransf = GetTransform();
   ComputeAndSaveDetections(ActorTransf);
@@ -259,7 +257,7 @@ bool ARayCastSemanticLidar::ShootLaser(const float VerticalAngle, const float Ho
   const auto Range = Description.Range;
   FVector EndTrace = Range * UKismetMathLibrary::GetForwardVector(ResultRot) + LidarBodyLoc;
   
-  GetWorld()->ParallelLineTraceSingleByChannel(
+  GetWorld()->LineTraceSingleByChannel(
     HitInfo,
     LidarBodyLoc,
     EndTrace,

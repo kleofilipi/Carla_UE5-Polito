@@ -342,10 +342,7 @@ ALandscape* UMeshToLandscapeUtil::ConvertMeshesToLandscape(
 				CellSize.Y,
 				UE_M_TO_CM) * 2.5F);
 
-		auto LockedPhysObject = FPhysicsObjectExternalInterface::LockRead(
-			World->GetPhysicsScene());
-
-		ParallelFor(HeightmapData.Num(), [&](int32 Index)
+		for (int32 Index = 0; Index < HeightmapData.Num(); ++Index)
 		{
 			int32 Y = Index / HeightmapExtent.X;
 			int32 X = Index % HeightmapExtent.X;
@@ -367,7 +364,7 @@ ALandscape* UMeshToLandscapeUtil::ConvertMeshesToLandscape(
 
 			FRandomStream PRNG(Index);
 
-			if (!World->ParallelSweepSingleByChannel(
+			if (!World->SweepSingleByChannel(
 				Hit,
 				Begin,
 				End,
@@ -377,13 +374,13 @@ ALandscape* UMeshToLandscapeUtil::ConvertMeshesToLandscape(
 				CQParams))
 			{
 				HeightmapData[Index] = 0;
-				return;
+				continue;
 			}
 
 			int32 Retry = 0;
 			for (; Retry < MaxRetries; ++Retry) // Sometimes, LTSBC fails on geometry seams
 			{
-				if (World->ParallelLineTraceSingleByChannel(
+				if (World->LineTraceSingleByChannel(
 					Hit,
 					Begin, End,
 					ECollisionChannel::ECC_GameTraceChannel2,
@@ -398,8 +395,8 @@ ALandscape* UMeshToLandscapeUtil::ConvertMeshesToLandscape(
 				}
 				else
 				{
-					int32 Index = PRNG.RandRange(0, (int32)RingSampleCount - 1);
-					FVector3d Offset = FVector3d(OffsetRing[Index], 0.0);
+					int32 OffsetIndex = PRNG.RandRange(0, (int32)RingSampleCount - 1);
+					FVector3d Offset = FVector3d(OffsetRing[OffsetIndex], 0.0);
 					Offset *= PRNG.FRandRange(0.0, MaxOffsetRadius);
 					Begin = Begin0 + Offset;
 					End = End0 + Offset;
@@ -439,13 +436,10 @@ ALandscape* UMeshToLandscapeUtil::ConvertMeshesToLandscape(
 			}
 			else
 			{
-				FailuresCS.Lock();
 				Failures.Add({ Begin, End });
-				FailuresCS.Unlock();
 				HeightmapData[Index] = 0;
 			}
-		}, EParallelForFlags::Unbalanced);
-		LockedPhysObject.Release();
+		}
 
 		if (CVDrawDebugBoxes.GetValueOnAnyThread())
 		{

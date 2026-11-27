@@ -9,6 +9,8 @@
 
 #include "BlueprintLibary/PostProcessJsonUtils.h"
 #include "Components/PostProcessComponent.h"
+#include "JsonObjectConverter.h"
+#include "Components/SceneCaptureComponent2D.h"
 
 bool UPostProcessJsonUtils::SaveAllPostProcessToJson(APostProcessVolume* Volume, const FString& FileName)
 {

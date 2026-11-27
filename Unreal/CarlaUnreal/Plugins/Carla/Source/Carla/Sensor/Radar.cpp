@@ -144,11 +144,10 @@ void ARadar::SendLineTraces(float DeltaTime)
     Rays[i].Hitted = false;
   }
 
-  auto LockedPhysObject = FPhysicsObjectExternalInterface::LockRead(GetWorld()->GetPhysicsScene());
   {
-    TRACE_CPUPROFILER_EVENT_SCOPE(ParallelFor);
-    ParallelFor(NumPoints, [&](int32 idx) {
-      TRACE_CPUPROFILER_EVENT_SCOPE(ParallelForTask);
+    TRACE_CPUPROFILER_EVENT_SCOPE(RadarTraceLoop);
+    for (int32 idx = 0; idx < NumPoints; ++idx) {
+      TRACE_CPUPROFILER_EVENT_SCOPE(RadarTraceTask);
       FHitResult OutHit(ForceInit);
       const float Radius = Rays[idx].Radius;
       const float Angle  = Rays[idx].Angle;
@@ -162,7 +161,7 @@ void ARadar::SendLineTraces(float DeltaTime)
         MaxRy * Radius * Sin
       });
 
-      const bool Hitted = GetWorld()->ParallelLineTraceSingleByChannel(
+      const bool Hitted = GetWorld()->LineTraceSingleByChannel(
         OutHit,
         RadarLocation,
         EndLocation,
@@ -186,9 +185,8 @@ void ARadar::SendLineTraces(float DeltaTime)
 
         Rays[idx].Distance = OutHit.Distance * TO_METERS;
       }
-    });
+    }
   }
-  LockedPhysObject.Release();
   
   // Write the detections in the output structure
   for (auto& ray : Rays)
