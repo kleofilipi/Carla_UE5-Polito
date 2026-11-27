@@ -4,13 +4,17 @@
 
 #include "carla/Debug.h"
 #include "carla/Memory.h"
-#include "carla/client/detail/Simulator.h"
+#include "carla/client/detail/simulator.h"
 
 namespace carla{
   namespace client {
 
 	  class Dashboard : public Actor {
 	  public:
+
+		  rpc::Actor Dashboard::GetDashboard() {
+			  return GetEpisode().Lock()->GetDashboard();
+		  }
 
 		  // explicit Dashboard(ActorInitializer initializer);
 		  void Dashboard::SetControlValues(float speed, float steer) {
